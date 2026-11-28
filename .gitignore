@@ -39,7 +39,7 @@ media/
 *.parquet
 
 # Ignore model artifacts (remove these lines if models need to be committed)
-*.joblib
+# *.joblib
 *.pkl
 *.pickle
 *.h5
