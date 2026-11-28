@@ -69,7 +69,7 @@ export function Sidebar({
           {!collapsed ? (
             <>
               <h1 className="text-[19px] font-bold tracking-tight text-white leading-tight">
-                MachinePulse
+                CNC Cutting Machine
               </h1>
               <p className="mt-1 text-xs font-medium text-[#14B8A6]">
                 Predictive Maintenance
