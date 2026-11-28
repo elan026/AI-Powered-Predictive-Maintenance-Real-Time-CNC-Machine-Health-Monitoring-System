@@ -42,6 +42,18 @@ interface WhatIfSimulatorProps {
   ) => void;
 }
 
+type NumericField = keyof Omit<WhatIfInput, 'productType' | 'unit'>;
+
+function toDraftMap(val: WhatIfInput): Record<NumericField, string> {
+  return {
+    airTemperature: String(val.airTemperature),
+    processTemperature: String(val.processTemperature),
+    rotationalSpeed: String(val.rotationalSpeed),
+    torque: String(val.torque),
+    toolWear: String(val.toolWear),
+  };
+}
+
 const DEFAULT_INPUT: WhatIfInput = {
   productType: 'M',
   unit: 'celsius',
@@ -121,6 +133,9 @@ function convertTemp(value: number, from: TemperatureUnit, to: TemperatureUnit):
 
 export function WhatIfSimulator({ machines, onToast }: WhatIfSimulatorProps) {
   const [input, setInput] = useState<WhatIfInput>(DEFAULT_INPUT);
+  const [drafts, setDrafts] = useState<Record<NumericField, string>>(() =>
+    toDraftMap(DEFAULT_INPUT)
+  );
   const [inferenceMode, setInferenceMode] = useState<'auto' | 'live' | 'local'>(
     machinePulseApi.isMockMode ? 'auto' : 'live'
   );
@@ -236,26 +251,97 @@ export function WhatIfSimulator({ machines, onToast }: WhatIfSimulatorProps) {
     setSelectedPresetLabel(preset.label);
   };
 
+  useEffect(() => {
+    setDrafts((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      (Object.keys(prev) as NumericField[]).forEach((field) => {
+        if (prev[field].trim() === '' || Number(prev[field]) !== input[field]) {
+          // Keep empty string if user is actively clearing to retype, unless input changed externally
+          if (Number(prev[field]) !== input[field] && prev[field].trim() !== '') {
+            next[field] = String(input[field]);
+            changed = true;
+          } else if (prev[field].trim() === '' && input[field] !== DEFAULT_INPUT[field]) {
+            next[field] = String(input[field]);
+            changed = true;
+          }
+        }
+      });
+      return changed ? next : prev;
+    });
+  }, [input]);
+
   const handleManualRun = (e: React.FormEvent) => {
     e.preventDefault();
     void executeInference(input, selectedPresetLabel || 'Manual Test', true);
   };
 
-  const handleNumericChange = (
-    field: keyof Omit<WhatIfInput, 'productType' | 'unit'>,
-    raw: string
-  ) => {
+  const handleNumericChange = (field: NumericField, raw: string) => {
+    setDrafts((prev) => ({ ...prev, [field]: raw }));
+    if (raw.trim() === '') return;
     const parsed = Number(raw);
-    if (Number.isNaN(parsed)) return;
+    if (!Number.isFinite(parsed)) return;
     setSelectedPresetLabel('Custom Manual Input');
     setInput((prev) => ({ ...prev, [field]: parsed }));
   };
 
-  const airMin = input.unit === 'kelvin' ? 290 : 17;
-  const airMax = input.unit === 'kelvin' ? 320 : 47;
-  const procMin = input.unit === 'kelvin' ? 305 : 32;
-  const procMax = input.unit === 'kelvin' ? 375 : 102;
   const tempSymbol = input.unit === 'kelvin' ? 'K' : '°C';
+
+  const operatingFields: Array<{
+    key: NumericField;
+    label: string;
+    unit: string;
+    step: string;
+    min: number;
+    max: number;
+    hint: string;
+  }> = [
+    {
+      key: 'airTemperature',
+      label: `Air Temperature (${tempSymbol})`,
+      unit: tempSymbol,
+      step: '0.1',
+      min: input.unit === 'kelvin' ? 295.15 : 22.0,
+      max: input.unit === 'kelvin' ? 305.15 : 32.0,
+      hint: 'Ambient shop-floor intake temperature',
+    },
+    {
+      key: 'processTemperature',
+      label: `Process / Spindle Temperature (${tempSymbol})`,
+      unit: tempSymbol,
+      step: '0.1',
+      min: input.unit === 'kelvin' ? 305.15 : 32.0,
+      max: input.unit === 'kelvin' ? 361.15 : 88.0,
+      hint: 'Warning ≥ 78 °C (351.15 K) · Critical ≥ 88 °C',
+    },
+    {
+      key: 'rotationalSpeed',
+      label: 'Rotational Speed (RPM)',
+      unit: 'rpm',
+      step: '10',
+      min: 1200,
+      max: 2800,
+      hint: 'Spindle speed operating envelope',
+    },
+    {
+      key: 'torque',
+      label: 'Axis Torque (Nm)',
+      unit: 'Nm',
+      step: '0.5',
+      min: 15.0,
+      max: 68.0,
+      hint: 'Nominal cut load; high values increase OSF/PWF risk',
+    },
+    {
+      key: 'toolWear',
+      label: 'Cumulative Tool Wear (min)',
+      unit: 'min',
+      step: '1',
+      min: 0,
+      max: 240,
+      hint: 'Warning ≥ 165 min · Critical ≥ 220 min',
+    },
+  ];
 
   // Local sensitivity curve showing how risk varies around the current input
   const sensitivityData = useMemo(() => {
@@ -526,170 +612,77 @@ export function WhatIfSimulator({ machines, onToast }: WhatIfSimulatorProps) {
             </div>
           </div>
 
-          {/* 5 Continuous Sensor Controls (Number Input + Slider) */}
-          <div className="space-y-4">
-            {/* Air Temperature */}
-            <div className="rounded-lg border border-borderSubtle bg-elevated p-3">
-              <div className="flex items-center justify-between gap-2 mb-1.5">
-                <label className="text-xs font-semibold text-slate-800">
-                  Air Temperature ({tempSymbol})
-                </label>
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={input.airTemperature}
-                    onChange={(e) =>
-                      handleNumericChange('airTemperature', e.target.value)
-                    }
-                    className="w-24 rounded-md border border-borderSubtle bg-surface px-2.5 py-1 text-right text-xs font-semibold text-slate-900 tabular-nums focus:border-[#0D7A78] focus:outline-none"
-                  />
-                  <span className="text-[11px] text-slate-500 w-6">
-                    {tempSymbol}
-                  </span>
-                </div>
-              </div>
-              <input
-                type="range"
-                min={airMin}
-                max={airMax}
-                step="0.1"
-                value={Math.min(airMax, Math.max(airMin, input.airTemperature))}
-                onChange={(e) =>
-                  handleNumericChange('airTemperature', e.target.value)
-                }
-                className="w-full accent-[#0D7A78]"
-              />
-            </div>
+          {/* 5 Continuous Sensor Value Entry Fields with Operating Ranges */}
+          <div className="space-y-3">
+            {operatingFields.map((field) => {
+              const currentValue = input[field.key];
+              const inRange =
+                currentValue >= field.min && currentValue <= field.max;
 
-            {/* Process Temperature */}
-            <div className="rounded-lg border border-borderSubtle bg-elevated p-3">
-              <div className="flex items-center justify-between gap-2 mb-1.5">
-                <label className="text-xs font-semibold text-slate-800">
-                  Process / Spindle Temperature ({tempSymbol})
-                </label>
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={input.processTemperature}
-                    onChange={(e) =>
-                      handleNumericChange('processTemperature', e.target.value)
-                    }
-                    className="w-24 rounded-md border border-borderSubtle bg-surface px-2.5 py-1 text-right text-xs font-semibold text-slate-900 tabular-nums focus:border-[#0D7A78] focus:outline-none"
-                  />
-                  <span className="text-[11px] text-slate-500 w-6">
-                    {tempSymbol}
-                  </span>
-                </div>
-              </div>
-              <input
-                type="range"
-                min={procMin}
-                max={procMax}
-                step="0.1"
-                value={Math.min(procMax, Math.max(procMin, input.processTemperature))}
-                onChange={(e) =>
-                  handleNumericChange('processTemperature', e.target.value)
-                }
-                className="w-full accent-[#0D7A78]"
-              />
-            </div>
+              return (
+                <div
+                  key={field.key}
+                  className={cn(
+                    'rounded-lg border bg-elevated p-3.5 transition-colors',
+                    inRange
+                      ? 'border-borderSubtle'
+                      : 'border-amber-400/70 bg-amber-50/40 dark:bg-amber-500/10'
+                  )}
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div className="min-w-0">
+                      <label
+                        htmlFor={`whatif-${field.key}`}
+                        className="block text-xs font-semibold text-slate-900"
+                      >
+                        {field.label}
+                      </label>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px]">
+                        <span className="inline-flex items-center rounded bg-surface border border-borderSubtle px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#0D7A78]">
+                          Operating Range: {field.min} – {field.max} {field.unit}
+                        </span>
+                        {!inRange && (
+                          <span className="inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                            Outside range
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-[10.5px] text-slate-500">
+                        {field.hint}
+                      </p>
+                    </div>
 
-            {/* Rotational Speed */}
-            <div className="rounded-lg border border-borderSubtle bg-elevated p-3">
-              <div className="flex items-center justify-between gap-2 mb-1.5">
-                <label className="text-xs font-semibold text-slate-800">
-                  Rotational Speed (RPM)
-                </label>
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="number"
-                    step="10"
-                    min={0}
-                    value={input.rotationalSpeed}
-                    onChange={(e) =>
-                      handleNumericChange('rotationalSpeed', e.target.value)
-                    }
-                    className="w-24 rounded-md border border-borderSubtle bg-surface px-2.5 py-1 text-right text-xs font-semibold text-slate-900 tabular-nums focus:border-[#0D7A78] focus:outline-none"
-                  />
-                  <span className="text-[11px] text-slate-500 w-6">rpm</span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <input
+                        id={`whatif-${field.key}`}
+                        type="number"
+                        step={field.step}
+                        value={drafts[field.key]}
+                        onChange={(e) =>
+                          handleNumericChange(field.key, e.target.value)
+                        }
+                        onBlur={() =>
+                          setDrafts((prev) => ({
+                            ...prev,
+                            [field.key]: String(input[field.key]),
+                          }))
+                        }
+                        placeholder={`${field.min}–${field.max}`}
+                        className={cn(
+                          'w-28 rounded-lg border bg-surface px-3 py-2 text-right text-sm font-semibold text-slate-900 tabular-nums focus:outline-none',
+                          inRange
+                            ? 'border-borderSubtle focus:border-[#0D7A78]'
+                            : 'border-amber-400 focus:border-amber-500'
+                        )}
+                      />
+                      <span className="text-xs font-medium text-slate-500 w-7">
+                        {field.unit}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <input
-                type="range"
-                min={1000}
-                max={3000}
-                step="10"
-                value={Math.min(3000, Math.max(1000, input.rotationalSpeed))}
-                onChange={(e) =>
-                  handleNumericChange('rotationalSpeed', e.target.value)
-                }
-                className="w-full accent-[#0D7A78]"
-              />
-            </div>
-
-            {/* Torque */}
-            <div className="rounded-lg border border-borderSubtle bg-elevated p-3">
-              <div className="flex items-center justify-between gap-2 mb-1.5">
-                <label className="text-xs font-semibold text-slate-800">
-                  Axis Torque (Nm)
-                </label>
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="number"
-                    step="0.5"
-                    min={0}
-                    value={input.torque}
-                    onChange={(e) =>
-                      handleNumericChange('torque', e.target.value)
-                    }
-                    className="w-24 rounded-md border border-borderSubtle bg-surface px-2.5 py-1 text-right text-xs font-semibold text-slate-900 tabular-nums focus:border-[#0D7A78] focus:outline-none"
-                  />
-                  <span className="text-[11px] text-slate-500 w-6">Nm</span>
-                </div>
-              </div>
-              <input
-                type="range"
-                min={5}
-                max={80}
-                step="0.5"
-                value={Math.min(80, Math.max(5, input.torque))}
-                onChange={(e) => handleNumericChange('torque', e.target.value)}
-                className="w-full accent-[#0D7A78]"
-              />
-            </div>
-
-            {/* Tool Wear */}
-            <div className="rounded-lg border border-borderSubtle bg-elevated p-3">
-              <div className="flex items-center justify-between gap-2 mb-1.5">
-                <label className="text-xs font-semibold text-slate-800">
-                  Cumulative Tool Wear (min)
-                </label>
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="number"
-                    step="1"
-                    min={0}
-                    value={input.toolWear}
-                    onChange={(e) =>
-                      handleNumericChange('toolWear', e.target.value)
-                    }
-                    className="w-24 rounded-md border border-borderSubtle bg-surface px-2.5 py-1 text-right text-xs font-semibold text-slate-900 tabular-nums focus:border-[#0D7A78] focus:outline-none"
-                  />
-                  <span className="text-[11px] text-slate-500 w-6">min</span>
-                </div>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={260}
-                step="1"
-                value={Math.min(260, Math.max(0, input.toolWear))}
-                onChange={(e) => handleNumericChange('toolWear', e.target.value)}
-                className="w-full accent-[#0D7A78]"
-              />
-            </div>
+              );
+            })}
           </div>
 
           {/* Actions Row */}
@@ -701,7 +694,7 @@ export function WhatIfSimulator({ machines, onToast }: WhatIfSimulatorProps) {
                 onChange={(e) => setAutoRun(e.target.checked)}
                 className="rounded border-slate-300 text-[#0D7A78] focus:ring-[#0D7A78]"
               />
-              Auto-run on slider/input change
+              Auto-run inference on value change
             </label>
 
             <div className="flex items-center gap-2">
