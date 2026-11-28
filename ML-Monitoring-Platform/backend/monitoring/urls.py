@@ -69,6 +69,19 @@ urlpatterns = [
         name="acknowledge-alert",
     ),
 
+    # What-If Model Inference
+    path(
+        "predict/what-if/",
+        views.what_if_predict,
+        name="what-if-predict",
+    ),
+
+    path(
+        "predict/model-status/",
+        views.what_if_model_status,
+        name="what-if-model-status",
+    ),
+
     # Simulation
     path(
         "simulation/start/",

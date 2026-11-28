@@ -6,6 +6,7 @@ import { Login } from '@/pages/Login';
 import { Overview } from '@/pages/Overview';
 import { LiveMachineView } from '@/pages/LiveMachineView';
 import { LiveTelemetry } from '@/pages/LiveTelemetry';
+import { WhatIfSimulator } from '@/pages/WhatIfSimulator';
 import { ProductionQuality } from '@/pages/ProductionQuality';
 import { EquipmentDetails } from '@/pages/EquipmentDetails';
 import { Alerts } from '@/pages/Alerts';
@@ -137,6 +138,11 @@ export function App() {
               readings={sim.readings}
               selectedMachineId={selectedMachineId}
               onSelectMachine={setSelectedMachineId}
+            />
+          ) : activePage === 'what-if-simulator' ? (
+            <WhatIfSimulator
+              machines={sim.machines}
+              onToast={sim.addToast}
             />
           ) : activePage === 'production-quality' ? (
             <ProductionQuality

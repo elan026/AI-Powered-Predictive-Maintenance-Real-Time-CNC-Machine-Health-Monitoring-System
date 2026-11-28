@@ -14,6 +14,7 @@ export type NavPage =
   | 'overview'
   | 'live-machine'
   | 'live-telemetry'
+  | 'what-if-simulator'
   | 'production-quality'
   | 'alerts'
   | 'equipment-details'
@@ -154,4 +155,58 @@ export interface UserSession {
   role: 'Operator Lead' | 'Reliability Engineer' | 'Floor Supervisor';
   initials: string;
   shift: 'Day' | 'Night';
+}
+
+export type TemperatureUnit = 'celsius' | 'kelvin';
+
+export interface WhatIfInput {
+  productType: 'L' | 'M' | 'H';
+  unit: TemperatureUnit;
+  airTemperature: number;
+  processTemperature: number;
+  rotationalSpeed: number;
+  torque: number;
+  toolWear: number;
+}
+
+export type InferenceSource =
+  | 'joblib_model'
+  | 'heuristic_fallback'
+  | 'local_simulator';
+
+export interface WhatIfResult {
+  failureProbability: number;
+  rawScore: number;
+  threshold: number;
+  thresholdPct: number;
+  prediction: 0 | 1;
+  status: 'FAILURE ALERT' | 'NORMAL';
+  riskLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  healthScore: number;
+  failureMode: FailureMode;
+  inferenceSource: InferenceSource;
+  modelLoaded: boolean;
+  modelPath: string | null;
+  modelNote: string | null;
+  inputKelvin: {
+    Type: 'L' | 'M' | 'H';
+    'Air temperature [K]': number;
+    'Process temperature [K]': number;
+    'Rotational speed [rpm]': number;
+    'Torque [Nm]': number;
+    'Tool wear [min]': number;
+  };
+  diagnostics: {
+    temperatureDeltaK: number;
+    powerWatts: number;
+    overstrainIndex: number;
+  };
+}
+
+export interface WhatIfScenarioRecord {
+  id: string;
+  label: string;
+  timestamp: string;
+  input: WhatIfInput;
+  result: WhatIfResult;
 }

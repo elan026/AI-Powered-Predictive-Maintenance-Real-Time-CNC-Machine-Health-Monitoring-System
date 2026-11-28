@@ -35,6 +35,7 @@ const PAGE_TITLES: Record<NavPage, string> = {
   overview: 'Operator Overview',
   'live-machine': 'Live Machine View',
   'live-telemetry': 'Live Telemetry',
+  'what-if-simulator': 'What-If Simulator',
   'production-quality': 'Production Quality',
   alerts: 'Alerts & Recommended Actions',
   'equipment-details': 'Equipment Details',

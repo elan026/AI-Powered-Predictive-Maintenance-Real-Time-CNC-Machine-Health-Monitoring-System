@@ -129,3 +129,19 @@ class AlertSerializer(serializers.ModelSerializer):
             "acknowledged",
             "created_at",
         ]
+
+
+class WhatIfInferenceSerializer(serializers.Serializer):
+    product_type = serializers.ChoiceField(
+        choices=["L", "M", "H"],
+        default="M",
+    )
+    unit = serializers.ChoiceField(
+        choices=["celsius", "kelvin"],
+        default="celsius",
+    )
+    air_temperature = serializers.FloatField()
+    process_temperature = serializers.FloatField()
+    rotational_speed = serializers.FloatField(min_value=0)
+    torque = serializers.FloatField(min_value=0)
+    tool_wear = serializers.FloatField(min_value=0)

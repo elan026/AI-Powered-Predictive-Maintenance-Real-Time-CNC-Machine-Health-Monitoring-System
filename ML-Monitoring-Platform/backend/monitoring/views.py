@@ -23,8 +23,10 @@ from .serializers import (
     SensorIngestionSerializer,
     PredictionSerializer,
     AlertSerializer,
+    WhatIfInferenceSerializer,
 )
 
+from .prediction import get_model_bundle, run_what_if_inference
 from .services import process_sensor_reading
 
 
@@ -409,3 +411,44 @@ def simulation_fast_forward(request):
     result = generate_historical_data()
 
     return Response(result)
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def what_if_model_status(request):
+    bundle = get_model_bundle()
+    return Response({
+        "model_loaded": bundle["model"] is not None,
+        "threshold": bundle["threshold"],
+        "model_path": bundle["path"],
+        "error": bundle["error"],
+    })
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def what_if_predict(request):
+    serializer = WhatIfInferenceSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    data = serializer.validated_data
+
+    air_temp_k = (
+        data["air_temperature"] + 273.15
+        if data["unit"] == "celsius"
+        else data["air_temperature"]
+    )
+    process_temp_k = (
+        data["process_temperature"] + 273.15
+        if data["unit"] == "celsius"
+        else data["process_temperature"]
+    )
+
+    result = run_what_if_inference(
+        product_type=data["product_type"],
+        air_temperature_k=air_temp_k,
+        process_temperature_k=process_temp_k,
+        rotational_speed=data["rotational_speed"],
+        torque=data["torque"],
+        tool_wear=data["tool_wear"],
+    )
+    return Response(result, status=status.HTTP_200_OK)
