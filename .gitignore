@@ -53,12 +53,22 @@ wandb/
 runs/
 
 # =========================
-# React / Vite / Node
+# React / Vite / TypeScript / Node
 # =========================
 node_modules/
 dist/
+dist-ssr/
 .vite/
 coverage/
+*.tsbuildinfo
+*.local
+*.timestamp-*.mjs
+.eslintcache
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
 
 # Environment variables / secrets
 .env

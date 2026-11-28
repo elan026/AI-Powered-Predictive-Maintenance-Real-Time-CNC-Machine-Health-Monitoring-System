@@ -1,0 +1,113 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Default Light Industrial Control Theme (Deep Navy Sidebar + Clean Off-White Workspace) */
+:root,
+html.theme-light {
+  --bg-canvas: #F3F6F9;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #F8FAFC;
+  --border-subtle: #E2E8F0;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --sidebar-bg: #061822;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --teal-primary: #0D7A78;
+  --teal-hover: #0B6664;
+  --teal-soft: rgba(13, 122, 120, 0.1);
+}
+
+html.dark {
+  --bg-canvas: #0B0F14;
+  --bg-surface: #141A22;
+  --bg-elevated: #1A222D;
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+  --sidebar-bg: #06151E;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --teal-primary: #14B8A6;
+  --teal-hover: #0D9488;
+  --teal-soft: rgba(20, 184, 166, 0.15);
+}
+
+html.theme-slate {
+  --bg-canvas: #0F172A;
+  --bg-surface: #1E293B;
+  --bg-elevated: #263349;
+  --border-subtle: rgba(148, 163, 184, 0.16);
+}
+
+@layer base {
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.card-industrial {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+/* Dark theme text adjustments for utility classes authored light-first */
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #F1F5F9;
+}
+
+html.dark .text-slate-700 {
+  color: #E2E8F0;
+}
+
+html.dark .text-slate-600 {
+  color: #94A3B8;
+}
+
+html.dark .text-slate-500 {
+  color: #94A3B8;
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-100 {
+  background-color: #1A222D;
+}
+
+html.dark .border-slate-200,
+html.dark .border-slate-100 {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+html.dark .hover\:bg-slate-50:hover {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.45);
+}
