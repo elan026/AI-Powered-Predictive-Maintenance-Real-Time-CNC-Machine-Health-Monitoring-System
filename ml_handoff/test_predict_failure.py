@@ -1,0 +1,13 @@
+from predict_failure import predict_failure
+
+
+if __name__ == "__main__":
+    sample = {
+        "Type": "M",
+        "Air temperature [K]": 298.1,
+        "Process temperature [K]": 308.6,
+        "Rotational speed [rpm]": 1551,
+        "Torque [Nm]": 42.8,
+        "Tool wear [min]": 0,
+    }
+    print(predict_failure(sample))
