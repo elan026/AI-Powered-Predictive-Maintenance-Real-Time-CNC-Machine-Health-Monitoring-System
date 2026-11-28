@@ -1,0 +1,45 @@
+predict_failure() is ready.
+
+--- SINGLE SAMPLE PREDICTION ---
+Input:
+Type  Air temperature [K]  Process temperature [K]  Rotational speed [rpm]  Torque [Nm]  Tool wear [min]
+   M                298.1                    308.6                    1551         42.8                0
+
+Prediction:
+{'failure_probability': 0.0, 'threshold': 0.3, 'prediction': 0, 'status': 'NORMAL'}
+
+Actual dataset label: 0
+
+--- BATCH PREDICTION SANITY TEST ---
+ Actual  Probability  Predicted        Status
+      0       0.0000          0        NORMAL
+      0       0.0000          0        NORMAL
+      0       0.0188          0        NORMAL
+      0       0.0000          0        NORMAL
+      0       0.0000          0        NORMAL
+      0       0.0000          0        NORMAL
+      0       0.0640          0        NORMAL
+      0       0.0032          0        NORMAL
+      0       0.0644          0        NORMAL
+      0       0.1245          0        NORMAL
+      1       0.9542          1 FAILURE ALERT
+      1       0.7010          1 FAILURE ALERT
+      1       0.9124          1 FAILURE ALERT
+      1       0.6742          1 FAILURE ALERT
+      1       0.7539          1 FAILURE ALERT
+      1       0.7243          1 FAILURE ALERT
+      1       0.9109          1 FAILURE ALERT
+      1       0.8819          1 FAILURE ALERT
+      1       0.8606          1 FAILURE ALERT
+      1       0.6175          1 FAILURE ALERT
+
+Correct predictions: 20 / 20
+
+Actual failure records detected: 10 / 10
+
+Normal records correctly classified: 10 / 10
+\n--- CELL 25: MODEL MODULE CREATED ---\nCreated: predict_failure.py\nModel dependency: best_model.joblib\nPrediction function: predict_failure(sensor_data)\n\n--- CELL 25: MODEL MODULE CREATED ---\nCreated: predict_failure.py\nModel dependency: best_model.joblib\nPrediction function: predict_failure(sensor_data)\n
+\n--- CELL 25: MODEL MODULE CREATED ---\nCreated: predict_failure.py\nModel dependency: best_model.joblib\nPrediction function: predict_failure(sensor_data)\n\n--- CELL 25: MODEL MODULE CREATED ---\nCreated: predict_failure.py\nModel dependency: best_model.joblib\nPrediction function: predict_failure(sensor_data)\n
+\n--- CELL 26: STANDALONE MODULE TEST ---\n{'failure_probability': 0.0, 'threshold': 0.3, 'prediction': 0, 'status': 'NORMAL'}\nStandalone import and prediction successful.\n\n--- STANDALONE MODULE TEST ---
+{'failure_probability': 0.0, 'threshold': 0.3, 'prediction': 0, 'status': 'NORMAL'}
+Appended test result to output.txt
