@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Eye, Layers } from 'lucide-react';
 import type { Machine } from '@/types';
+import { CncMachine3DScene } from '@/components/machines/CncMachine3DScene';
 import { cn, getOperationalBadgeStyle } from '@/lib/utils';
 
 interface LiveMachineViewProps {
@@ -105,40 +106,35 @@ export function LiveMachineView({
 
         {/* Center Visual + Right Live Readings */}
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
-          {/* Interactive CNC Visual */}
-          <div className="xl:col-span-8 relative rounded-xl border border-borderSubtle bg-slate-100 overflow-hidden min-h-[340px] flex flex-col justify-between">
-            <img
-              src="/images/cnc-conveyor.jpg"
-              alt={`${machine.name} live machine view`}
-              className={cn(
-                'absolute inset-0 h-full w-full object-cover transition-all duration-300',
-                viewAngle === 'Left' && 'scale-105 -translate-x-2',
-                viewAngle === 'Top' && 'scale-110 -translate-y-2',
-                layer === 'Internal' && 'brightness-75 contrast-125 saturate-50'
-              )}
-            />
+          {/* Interactive 3D CNC Visual */}
+          <div className="xl:col-span-8 relative rounded-xl border border-borderSubtle bg-slate-100 overflow-hidden min-h-[440px] flex flex-col justify-between select-none">
+            <div className="absolute inset-0 z-0">
+              <CncMachine3DScene
+                machine={machine}
+                viewAngle={viewAngle}
+                layer={layer}
+              />
+            </div>
 
-            {/* Internal Schematic X-Ray Overlay */}
+            {/* Internal Telemetry Summary Badge */}
             {layer === 'Internal' && (
-              <div className="absolute inset-0 bg-[#061822]/45 pointer-events-none flex items-center justify-center">
-                <div className="rounded-xl border border-teal-400/50 bg-[#061822]/80 px-4 py-3 text-xs text-teal-200 backdrop-blur-xs space-y-1.5 shadow-xl">
-                  <p className="font-semibold text-teal-300 uppercase tracking-wider text-[10px]">
-                    Internal Telemetry Overlay · {viewAngle} Axis
-                  </p>
-                  <p className="tabular-nums">
-                    Spindle Core: <strong>{machine.temperature.toFixed(1)}°C</strong> · Vibration:{' '}
-                    <strong>{machine.vibration} mm/s</strong>
-                  </p>
-                  <p className="tabular-nums">
-                    Bearing Load: <strong>{machine.torque.toFixed(1)} Nm</strong> · Tool Wear:{' '}
-                    <strong>{machine.toolWearPct}%</strong>
-                  </p>
-                </div>
+              <div className="pointer-events-none absolute top-16 right-4 z-10 rounded-xl border border-teal-400/50 bg-[#061822]/85 px-3.5 py-2.5 text-xs text-teal-200 backdrop-blur-xs space-y-1 shadow-xl">
+                <p className="font-semibold text-teal-300 uppercase tracking-wider text-[10px]">
+                  X-Ray Internal · {viewAngle} Axis
+                </p>
+                <p className="tabular-nums">
+                  Spindle Core: <strong>{machine.temperature.toFixed(1)}°C</strong> · Vibration:{' '}
+                  <strong>{machine.vibration} mm/s</strong>
+                </p>
+                <p className="tabular-nums">
+                  Bearing Load: <strong>{machine.torque.toFixed(1)} Nm</strong> · Tool Wear:{' '}
+                  <strong>{machine.toolWearPct}%</strong>
+                </p>
               </div>
             )}
 
             {/* Top-left Status Legend */}
-            <div className="relative z-10 p-4 flex items-start justify-between">
+            <div className="relative z-10 p-4 flex items-start justify-between pointer-events-none">
               <div className="rounded-lg border border-borderSubtle bg-surface/95 backdrop-blur-xs px-3.5 py-2.5 shadow-sm space-y-1.5">
                 <p className="text-[11px] font-semibold text-slate-500">Status</p>
                 {(['PASS', 'INSPECT', 'HOLD'] as const).map((st) => {
@@ -183,7 +179,7 @@ export function LiveMachineView({
             </div>
 
             {/* Bottom Conveyor Flow Bar */}
-            <div className="relative z-10 bg-gradient-to-t from-black/75 via-black/40 to-transparent px-6 pb-3 pt-8">
+            <div className="relative z-10 pointer-events-none bg-gradient-to-t from-black/75 via-black/40 to-transparent px-6 pb-3 pt-8">
               <div className="grid grid-cols-3 text-center text-xs font-bold tracking-wider">
                 <span
                   className={cn(
