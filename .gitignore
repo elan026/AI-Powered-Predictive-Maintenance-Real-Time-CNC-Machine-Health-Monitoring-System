@@ -103,3 +103,32 @@ desktop.ini
 htmlcov/
 
 proj_env/
+
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Django database
+db.sqlite3
+*.sqlite3
+
+# Generated files
+media/
+staticfiles/
+output/
+*.log
+
+# IDE
+.vscode/
+.idea/
