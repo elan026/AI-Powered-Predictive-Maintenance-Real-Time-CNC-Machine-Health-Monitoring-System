@@ -17,7 +17,11 @@ SECRET_KEY = os.getenv(
 
 DEBUG = os.getenv("DJANGO_DEBUG", "True").lower() == "true"
 
-ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+ALLOWED_HOSTS = [
+    "ai-powered-predictive-maintenance-real.onrender.com",
+    "localhost",
+    "127.0.0.1",
+]
 
 
 INSTALLED_APPS = [
@@ -118,5 +122,5 @@ REST_FRAMEWORK = {
 # Local React development server
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
-    "http://127.0.0.1:5173",
+    "https://ai-powered-predictive-maintenance-r.vercel.app",
 ]
