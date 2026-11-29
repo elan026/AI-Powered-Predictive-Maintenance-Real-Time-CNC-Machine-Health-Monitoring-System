@@ -33,23 +33,30 @@ function clamp(val: number, min: number, max: number): number {
 }
 
 export function useSimulation() {
-  const initialReadings = useMemo(() => generateHistoricalReadings(), []);
+  const isMockMode = machinePulseApi.isMockMode;
+
+  const initialReadings = useMemo(
+    () => (isMockMode ? generateHistoricalReadings() : []),
+    [isMockMode]
+  );
   const initialPredictions = useMemo(
-    () => generateInitialPredictions(initialReadings),
-    [initialReadings]
+    () => (isMockMode ? generateInitialPredictions(initialReadings) : []),
+    [isMockMode, initialReadings]
   );
 
   const [machines, setMachines] = useState<Machine[]>(() =>
-    structuredClone(INITIAL_MACHINES)
+    isMockMode ? structuredClone(INITIAL_MACHINES) : []
   );
   const [readings, setReadings] = useState<SensorReading[]>(initialReadings);
   const [alerts, setAlerts] = useState<Alert[]>(() =>
-    structuredClone(INITIAL_ALERTS)
+    isMockMode ? structuredClone(INITIAL_ALERTS) : []
   );
   const [predictions, setPredictions] =
     useState<PredictionRecord[]>(initialPredictions);
 
-  const [simDateIso, setSimDateIso] = useState<string>(INITIAL_SIM_DATE_ISO);
+  const [simDateIso, setSimDateIso] = useState<string>(() =>
+    isMockMode ? INITIAL_SIM_DATE_ISO : new Date().toISOString()
+  );
   const [isRunning, setIsRunning] = useState<boolean>(true);
   const [timeRange, setTimeRange] = useState<TimeRange>('7D');
   const [settings, setSettings] = useState<DashboardSettings>(() => {
@@ -63,6 +70,8 @@ export function useSimulation() {
     return DEFAULT_SETTINGS;
   });
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [isLoadingDb, setIsLoadingDb] = useState<boolean>(!isMockMode);
+  const [dbError, setDbError] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [tickCount, setTickCount] = useState<number>(0);
 
@@ -108,7 +117,45 @@ export function useSimulation() {
     }
   }, [settings.theme]);
 
-  const stepSimulation = useCallback(() => {
+  const loadFromDatabase = useCallback(async (showSpinner = false) => {
+    if (showSpinner) setIsLoadingDb(true);
+    try {
+      const [dbMachines, dbReadings, dbAlerts, dbPredictions] =
+        await Promise.all([
+          machinePulseApi.getMachines(),
+          machinePulseApi.getSensorReadings(),
+          machinePulseApi.getAlerts(),
+          machinePulseApi.getPredictions(),
+        ]);
+
+      setMachines(dbMachines);
+      setReadings(dbReadings);
+      setAlerts(dbAlerts);
+      setPredictions(dbPredictions);
+      if (dbReadings.length > 0) {
+        setSimDateIso(dbReadings[dbReadings.length - 1].timestamp);
+      } else {
+        setSimDateIso(new Date().toISOString());
+      }
+      setDbError(null);
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Failed to connect to Django / PostgreSQL API.';
+      setDbError(msg);
+    } finally {
+      setIsLoadingDb(false);
+    }
+  }, []);
+
+  // Initial load from PostgreSQL when VITE_USE_MOCK_DATA=false
+  useEffect(() => {
+    if (isMockMode) return;
+    void loadFromDatabase(true);
+  }, [isMockMode, loadFromDatabase]);
+
+  const stepMockSimulation = useCallback(() => {
     const currentThresholds = settingsRef.current.thresholds;
     const nextDate = new Date(
       new Date(simDateRef.current).getTime() + 3600 * 1000
@@ -197,7 +244,7 @@ export function useSimulation() {
             machineId: m.id,
             machineName: m.name,
             description: 'High failure probability detected',
-            detailedDescription: `XGBoost failure probability rose to ${failureProbability}%, exceeding the critical ${currentThresholds.probCritical}% limit.`,
+            detailedDescription: `Failure probability rose to ${failureProbability}%, exceeding the critical ${currentThresholds.probCritical}% limit.`,
             recommendedAction:
               'Pause machine at earliest safe opportunity and notify reliability supervisor.',
             riskLevel: 'High',
@@ -308,47 +355,120 @@ export function useSimulation() {
     }
   }, [addToast]);
 
+  const stepSimulation = useCallback(async () => {
+    if (isMockMode) {
+      stepMockSimulation();
+      return;
+    }
+
+    try {
+      await machinePulseApi.stepSimulationDb();
+      setTickCount((c) => c + 1);
+      await loadFromDatabase(false);
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Failed to step DB simulation.';
+      setDbError(msg);
+    }
+  }, [isMockMode, stepMockSimulation, loadFromDatabase]);
+
+  // Auto-step timer when running
   useEffect(() => {
     if (!isRunning) return;
     const intervalMs = SPEED_INTERVAL_MS[settings.simulationSpeed];
     const timer = window.setInterval(() => {
-      stepSimulation();
+      void stepSimulation();
     }, intervalMs);
     return () => window.clearInterval(timer);
   }, [isRunning, settings.simulationSpeed, stepSimulation]);
 
+  // Background DB sync timer when in Live PostgreSQL mode
+  useEffect(() => {
+    if (isMockMode || settings.autoRefreshInterval <= 0) return;
+    const timer = window.setInterval(() => {
+      void loadFromDatabase(false);
+    }, settings.autoRefreshInterval * 1000);
+    return () => window.clearInterval(timer);
+  }, [isMockMode, settings.autoRefreshInterval, loadFromDatabase]);
+
   const startSimulation = useCallback(() => {
     setIsRunning(true);
-    addToast('Simulation running', 'Hourly telemetry stream resumed.', 'success');
-  }, [addToast]);
+    addToast(
+      'Monitoring running',
+      isMockMode
+        ? 'Hourly telemetry stream resumed.'
+        : 'Live PostgreSQL + best_model.joblib stream resumed.',
+      'success'
+    );
+  }, [addToast, isMockMode]);
 
   const pauseSimulation = useCallback(() => {
     setIsRunning(false);
-    addToast('Simulation paused', 'Live sensor updates are held.', 'info');
+    addToast('Monitoring paused', 'Automatic telemetry stepping is held.', 'info');
   }, [addToast]);
 
-  const resetSimulation = useCallback(() => {
-    setMachines(structuredClone(INITIAL_MACHINES));
-    setReadings(initialReadings);
-    setAlerts(structuredClone(INITIAL_ALERTS));
-    setPredictions(initialPredictions);
-    setSimDateIso(INITIAL_SIM_DATE_ISO);
-    setTickCount(0);
-    addToast(
-      'Demo baseline restored',
-      'Reset all 6 CNC machines and alerts to baseline.',
-      'info'
-    );
-  }, [initialReadings, initialPredictions, addToast]);
+  const resetSimulation = useCallback(async () => {
+    if (isMockMode) {
+      setMachines(structuredClone(INITIAL_MACHINES));
+      setReadings(initialReadings);
+      setAlerts(structuredClone(INITIAL_ALERTS));
+      setPredictions(initialPredictions);
+      setSimDateIso(INITIAL_SIM_DATE_ISO);
+      setTickCount(0);
+      addToast(
+        'Demo baseline restored',
+        'Reset all 6 CNC machines and alerts to baseline.',
+        'info'
+      );
+      return;
+    }
 
-  const manualRefresh = useCallback(() => {
     setIsRefreshing(true);
-    setTimeout(() => {
-      stepSimulation();
+    try {
+      await machinePulseApi.resetSimulationDb();
+      setTickCount(0);
+      await loadFromDatabase(false);
+      addToast(
+        'PostgreSQL baseline restored',
+        'Regenerated 24h baseline using best_model.joblib.',
+        'info'
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Reset failed.';
+      addToast('Reset failed', msg, 'error');
+    } finally {
       setIsRefreshing(false);
-      addToast('Telemetry synced', 'Advanced simulation by +1 hour.', 'success');
-    }, 300);
-  }, [stepSimulation, addToast]);
+    }
+  }, [isMockMode, initialReadings, initialPredictions, addToast, loadFromDatabase]);
+
+  const manualRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    if (isMockMode) {
+      setTimeout(() => {
+        stepMockSimulation();
+        setIsRefreshing(false);
+        addToast('Telemetry synced', 'Advanced simulation by +1 hour.', 'success');
+      }, 300);
+      return;
+    }
+
+    try {
+      await machinePulseApi.stepSimulationDb();
+      setTickCount((c) => c + 1);
+      await loadFromDatabase(false);
+      addToast(
+        'PostgreSQL synced',
+        'Stored new readings & best_model.joblib predictions.',
+        'success'
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Sync failed.';
+      setDbError(msg);
+      addToast('Sync failed', msg, 'error');
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [isMockMode, stepMockSimulation, loadFromDatabase, addToast]);
 
   const updateAlertStatus = useCallback(
     async (
@@ -356,31 +476,42 @@ export function useSimulation() {
       nextStatus: Alert['status'],
       actionLabel: string
     ) => {
-      await machinePulseApi.acknowledgeAlert(alertId);
-      setAlerts((prev) =>
-        prev.map((a) =>
-          a.id === alertId
-            ? {
-                ...a,
-                status: nextStatus,
-                acknowledgedAt: simDateRef.current,
-                acknowledgedBy: 'Operator Lead (OP)',
-              }
-            : a
-        )
-      );
-      addToast(actionLabel, `Alert ${alertId} updated.`, 'success');
+      try {
+        await machinePulseApi.acknowledgeAlert(alertId);
+        if (!isMockMode) {
+          await loadFromDatabase(false);
+        } else {
+          setAlerts((prev) =>
+            prev.map((a) =>
+              a.id === alertId
+                ? {
+                    ...a,
+                    status: nextStatus,
+                    acknowledgedAt: simDateRef.current,
+                    acknowledgedBy: 'Operator Lead (OP)',
+                  }
+                : a
+            )
+          );
+        }
+        addToast(actionLabel, `Alert ${alertId} updated in database.`, 'success');
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Alert update failed.';
+        addToast('Update failed', msg, 'error');
+      }
     },
-    [addToast]
+    [addToast, isMockMode, loadFromDatabase]
   );
 
   const acknowledgeAlert = useCallback(
-    (alertId: string) => updateAlertStatus(alertId, 'Acknowledged', 'Alert acknowledged'),
+    (alertId: string) =>
+      updateAlertStatus(alertId, 'Acknowledged', 'Alert acknowledged'),
     [updateAlertStatus]
   );
 
   const markAlertInspected = useCallback(
-    (alertId: string) => updateAlertStatus(alertId, 'Inspected', 'Marked as inspected'),
+    (alertId: string) =>
+      updateAlertStatus(alertId, 'Inspected', 'Marked as inspected'),
     [updateAlertStatus]
   );
 
@@ -419,6 +550,10 @@ export function useSimulation() {
   );
 
   return {
+    isMockMode,
+    isLoadingDb,
+    dbError,
+    reloadDatabase: () => loadFromDatabase(true),
     machines,
     readings,
     alerts,

@@ -12,23 +12,33 @@ class Command(BaseCommand):
         machines = [
             {
                 "machine_code": "CNC-001",
-                "machine_name": "CNC Milling Machine 1",
-                "location": "Factory Floor A",
+                "machine_name": "CNC Milling Machine 01",
+                "location": "Bay A · Line 01",
             },
             {
                 "machine_code": "CNC-002",
-                "machine_name": "CNC Milling Machine 2",
-                "location": "Factory Floor A",
+                "machine_name": "CNC Milling Machine 02",
+                "location": "Bay A · Line 02",
             },
             {
                 "machine_code": "CNC-003",
-                "machine_name": "CNC Milling Machine 3",
-                "location": "Factory Floor B",
+                "machine_name": "CNC Milling Machine 03",
+                "location": "Bay B · Line 01",
             },
             {
                 "machine_code": "CNC-004",
-                "machine_name": "CNC Milling Machine 4",
-                "location": "Factory Floor B",
+                "machine_name": "CNC Milling Machine 04",
+                "location": "Bay B · Line 02",
+            },
+            {
+                "machine_code": "CNC-005",
+                "machine_name": "CNC Milling Machine 05",
+                "location": "Bay C · Line 01",
+            },
+            {
+                "machine_code": "CNC-006",
+                "machine_name": "CNC Milling Machine 06",
+                "location": "Bay C · Line 02",
             },
         ]
 

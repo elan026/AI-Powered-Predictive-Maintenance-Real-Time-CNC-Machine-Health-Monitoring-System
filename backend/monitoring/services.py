@@ -42,8 +42,21 @@ def process_sensor_reading(sensor_data):
         **reading_fields,
     )
 
+    product_type_map = {
+        "CNC-001": "L",
+        "CNC-002": "H",
+        "CNC-003": "M",
+        "CNC-004": "M",
+        "CNC-005": "L",
+        "CNC-006": "H",
+    }
+    prediction_input = {
+        **reading_fields,
+        "product_type": product_type_map.get(machine.machine_code, "M"),
+    }
+
     prediction_result = predict_machine_failure(
-        reading_fields
+        prediction_input
     )
 
     prediction = Prediction.objects.create(

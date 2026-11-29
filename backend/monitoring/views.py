@@ -28,6 +28,7 @@ from .serializers import (
 
 from .prediction import get_model_bundle, run_what_if_inference
 from .services import process_sensor_reading
+from .simulation import generate_sensor_data
 
 
 @api_view(["GET"])
@@ -180,9 +181,21 @@ def sensor_readings(request):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-    readings = SensorReading.objects.select_related(
-        "machine"
-    ).all()[:100]
+    machine_id = request.query_params.get("machine_id")
+    limit_param = request.query_params.get("limit")
+    try:
+        limit = min(max(int(limit_param), 1), 2000) if limit_param else 500
+    except ValueError:
+        limit = 500
+
+    readings = SensorReading.objects.select_related("machine").all()
+    if machine_id:
+        if str(machine_id).isdigit():
+            readings = readings.filter(machine_id=int(machine_id))
+        else:
+            readings = readings.filter(machine__machine_code=machine_id)
+
+    readings = readings[:limit]
 
     serializer = SensorReadingSerializer(
         readings,
@@ -411,6 +424,43 @@ def simulation_fast_forward(request):
     result = generate_historical_data()
 
     return Response(result)
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def simulation_step(request):
+    """Generate and persist one new sensor reading + best_model.joblib prediction per machine."""
+    machines = Machine.objects.all().order_by("machine_code")
+    if not machines.exists():
+        return Response(
+            {"error": "No machines found in database. Run seed_machines first."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    created = []
+    for machine in machines:
+        previous = (
+            SensorReading.objects.filter(machine=machine)
+            .order_by("-timestamp")
+            .first()
+        )
+        sensor_data = generate_sensor_data(machine, previous)
+        result = process_sensor_reading(sensor_data)
+        created.append({
+            "machine_code": machine.machine_code,
+            "risk_level": result["prediction"].risk_level,
+            "failure_probability": result["prediction"].failure_probability,
+            "health_score": result["prediction"].health_score,
+        })
+
+    return Response(
+        {
+            "message": "Live simulation step stored in PostgreSQL.",
+            "records_created": len(created),
+            "results": created,
+        },
+        status=status.HTTP_201_CREATED,
+    )
 
 
 @api_view(["GET"])

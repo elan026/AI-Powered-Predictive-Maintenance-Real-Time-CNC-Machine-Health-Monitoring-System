@@ -1,0 +1,366 @@
+{
+  "info": {
+    "name": "MachinePulse AI - CNC Predictive Maintenance API",
+    "_postman_id": "a7e9c1b2-4d3e-4f5a-9b8c-1d2e3f4a5b6c",
+    "description": "Complete Postman collection for testing the Django REST + PostgreSQL + best_model.joblib CNC Predictive Maintenance API.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Health Check",
+      "item": [
+        {
+          "name": "Root Health & Endpoints",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": ["{{baseUrl}}"],
+              "path": [""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Machines",
+      "item": [
+        {
+          "name": "List All Machines",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/machines/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "machines", ""]
+            }
+          }
+        },
+        {
+          "name": "Get Machine Detail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/machines/1/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "machines", "1", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Dashboard",
+      "item": [
+        {
+          "name": "Dashboard Summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dashboard/summary/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "dashboard", "summary", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Sensors (Ingest & Query)",
+      "item": [
+        {
+          "name": "Ingest Sensor Reading + Run ML Inference (Saves to Postgres)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"machine_id\": 5,\n  \"air_temperature\": 304.15,\n  \"process_temperature\": 312.15,\n  \"rotational_speed\": 1310,\n  \"torque\": 62.5,\n  \"tool_wear\": 225.0\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/sensors/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "sensors", ""]
+            }
+          }
+        },
+        {
+          "name": "List Sensor Readings (All or by Machine)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sensors/?limit=100",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "sensors", ""],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                },
+                {
+                  "key": "machine_id",
+                  "value": "CNC-001",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Latest Sensor Readings (Per Machine)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sensors/latest/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "sensors", "latest", ""]
+            }
+          }
+        },
+        {
+          "name": "Sensor History (Required machine_id)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/sensors/history/?machine_id=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "sensors", "history", ""],
+              "query": [
+                {
+                  "key": "machine_id",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Predictions (best_model.joblib)",
+      "item": [
+        {
+          "name": "Latest Predictions (Per Machine)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/predictions/latest/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "predictions", "latest", ""]
+            }
+          }
+        },
+        {
+          "name": "Prediction History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/predictions/history/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "predictions", "history", ""],
+              "query": [
+                {
+                  "key": "machine_id",
+                  "value": "1",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. What-If ML Inference (Stateless)",
+      "item": [
+        {
+          "name": "Model Status Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/predict/model-status/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "predict", "model-status", ""]
+            }
+          }
+        },
+        {
+          "name": "What-If Predict (Celsius - High Risk)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_type\": \"L\",\n  \"unit\": \"celsius\",\n  \"air_temperature\": 31.0,\n  \"process_temperature\": 39.0,\n  \"rotational_speed\": 1310,\n  \"torque\": 64.0,\n  \"tool_wear\": 225\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/predict/what-if/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "predict", "what-if", ""]
+            }
+          }
+        },
+        {
+          "name": "What-If Predict (Kelvin - Normal)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_type\": \"M\",\n  \"unit\": \"kelvin\",\n  \"air_temperature\": 298.15,\n  \"process_temperature\": 308.65,\n  \"rotational_speed\": 1550,\n  \"torque\": 32.0,\n  \"tool_wear\": 60\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/predict/what-if/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "predict", "what-if", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Alerts",
+      "item": [
+        {
+          "name": "List All Alerts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/alerts/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "alerts", ""]
+            }
+          }
+        },
+        {
+          "name": "List Unacknowledged Alerts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/alerts/?acknowledged=false",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "alerts", ""],
+              "query": [
+                {
+                  "key": "acknowledged",
+                  "value": "false"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Acknowledge Alert",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/alerts/1/acknowledge/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "alerts", "1", "acknowledge", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Simulation Controls",
+      "item": [
+        {
+          "name": "Step Simulation (+1 Reading Per Machine -> Postgres)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/simulation/step/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "simulation", "step", ""]
+            }
+          }
+        },
+        {
+          "name": "Fast-Forward (Generate 24h Historical Data)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/simulation/fast-forward/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "simulation", "fast-forward", ""]
+            }
+          }
+        },
+        {
+          "name": "Reset Simulation Data",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/simulation/reset/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "simulation", "reset", ""]
+            }
+          }
+        },
+        {
+          "name": "Simulation Start Info",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/simulation/start/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "simulation", "start", ""]
+            }
+          }
+        },
+        {
+          "name": "Simulation Stop Info",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/simulation/stop/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "simulation", "stop", ""]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

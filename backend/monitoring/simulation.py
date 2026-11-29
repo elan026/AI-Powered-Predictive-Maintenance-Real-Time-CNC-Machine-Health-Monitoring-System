@@ -43,30 +43,30 @@ def generate_sensor_data(machine, previous=None):
         )
 
     else:
-        air_temperature = random.uniform(
-            295,
-            300,
-        )
-
-        process_temperature = random.uniform(
-            305,
-            310,
-        )
-
-        rotational_speed = random.randint(
-            1400,
-            2200,
-        )
-
-        torque = random.uniform(
-            20,
-            40,
-        )
-
-        tool_wear = random.uniform(
-            0,
-            50,
-        )
+        if machine.machine_code == "CNC-005":
+            air_temperature = random.uniform(303.5, 305.0)
+            process_temperature = random.uniform(311.5, 313.0)
+            rotational_speed = random.randint(1290, 1365)
+            torque = random.uniform(54.0, 62.0)
+            tool_wear = random.uniform(205, 228)
+        elif machine.machine_code == "CNC-002":
+            air_temperature = random.uniform(298.5, 300.5)
+            process_temperature = random.uniform(308.5, 310.5)
+            rotational_speed = random.randint(1420, 1560)
+            torque = random.uniform(44.0, 51.0)
+            tool_wear = random.uniform(175, 205)
+        elif machine.machine_code == "CNC-004":
+            air_temperature = random.uniform(301.5, 303.5)
+            process_temperature = random.uniform(309.5, 311.0)
+            rotational_speed = random.randint(1330, 1410)
+            torque = random.uniform(48.0, 56.0)
+            tool_wear = random.uniform(150, 180)
+        else:
+            air_temperature = random.uniform(295, 300)
+            process_temperature = random.uniform(305, 310)
+            rotational_speed = random.randint(1400, 2200)
+            torque = random.uniform(20, 40)
+            tool_wear = random.uniform(0, 50)
 
     # Keep values within the development ranges.
 

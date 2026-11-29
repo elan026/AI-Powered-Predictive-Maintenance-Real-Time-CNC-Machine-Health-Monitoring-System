@@ -12,6 +12,7 @@ import {
 import type { DashboardSettings, NavPage, UserSession } from '@/types';
 import { cn, formatFullDateTime } from '@/lib/utils';
 import { HoverTooltip } from '@/components/ui/HoverTooltip';
+import { machinePulseApi } from '@/services/api';
 
 interface HeaderProps {
   activePage: NavPage;
@@ -122,7 +123,11 @@ export function Header({
               onClick={onToggleSimControls}
               className="inline-flex items-center gap-2 rounded-lg border border-borderSubtle bg-elevated px-3 py-1.5 text-xs font-medium text-[#0D7A78] hover:border-[#0D7A78]/40 transition-colors"
             >
-              <span>Demo data</span>
+              <span>
+                {machinePulseApi.isMockMode
+                  ? 'Demo data'
+                  : 'Live PostgreSQL'}
+              </span>
               <ChevronDown
                 className={cn(
                   'h-3.5 w-3.5 text-slate-500 transition-transform',

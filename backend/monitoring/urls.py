@@ -106,4 +106,10 @@ urlpatterns = [
         views.simulation_fast_forward,
         name="simulation-fast-forward",
     ),
+
+    path(
+        "simulation/step/",
+        views.simulation_step,
+        name="simulation-step",
+    ),
 ]

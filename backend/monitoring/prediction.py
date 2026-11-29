@@ -2,10 +2,19 @@ import os
 from pathlib import Path
 
 _BASE_DIR = Path(__file__).resolve().parent.parent
-_REPO_ROOT = _BASE_DIR.parent.parent
+_REPO_ROOT = _BASE_DIR.parent
 
+_ENV_MODEL = os.getenv("ML_MODEL_PATH", "").strip()
 _MODEL_CANDIDATES = [
-    Path(os.getenv("ML_MODEL_PATH", "")) if os.getenv("ML_MODEL_PATH") else None,
+    *(
+        [
+            Path(_ENV_MODEL),
+            _BASE_DIR / _ENV_MODEL,
+            _REPO_ROOT / _ENV_MODEL,
+        ]
+        if _ENV_MODEL
+        else []
+    ),
     _BASE_DIR / "best_model.joblib",
     _REPO_ROOT / "ml_handoff" / "best_model.joblib",
     _REPO_ROOT / "model_development" / "best_model.joblib",
