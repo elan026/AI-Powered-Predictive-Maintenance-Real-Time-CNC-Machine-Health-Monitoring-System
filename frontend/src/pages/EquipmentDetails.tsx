@@ -1,6 +1,29 @@
 import type { Machine } from '@/types';
 import { MAINTENANCE_TIMELINE, PARTS_WEAR_ITEMS } from '@/data/mockData';
+import { EquipmentCycle3D } from '@/components/machines/EquipmentCycle3D';
+import { machinePulseApi } from '@/services/api';
 import { cn, getOperationalBadgeStyle } from '@/lib/utils';
+
+const PRODUCT_TYPE_MEDIA: Record<
+  Machine['ai4iProductType'],
+  { label: string; description: string }
+> = {
+  L: {
+    label: 'Product Type: L · Standard Heavy Duty',
+    description:
+      'Heavy-duty vertical roughing machining center built for high-throughput steel billet turning and milling.',
+  },
+  M: {
+    label: 'Product Type: M · Medium Precision',
+    description:
+      'Multi-axis precision vertical milling center engineered for aerospace and industrial aluminum housings.',
+  },
+  H: {
+    label: 'Product Type: H · High Precision 5-Axis',
+    description:
+      'Ultra-high-precision 5-axis trunnion machining center for complex mirror-finish turbine and critical components.',
+  },
+};
 
 interface EquipmentDetailsProps {
   machines: Machine[];
@@ -18,6 +41,8 @@ export function EquipmentDetails({
   const machine =
     machines.find((m) => m.id === selectedMachineId) ?? machines[0];
   const opStyle = getOperationalBadgeStyle(machine.operationalStatus);
+  const typeMedia = PRODUCT_TYPE_MEDIA[machine.ai4iProductType];
+  const sourceTag = machinePulseApi.isMockMode ? 'Demo data' : 'Live PostgreSQL';
 
   return (
     <div className="space-y-5">
@@ -53,16 +78,16 @@ export function EquipmentDetails({
             <h2 className="text-sm font-bold text-slate-900">
               Equipment Profile
             </h2>
-            <span className="text-xs font-medium text-[#0D7A78]">Demo data</span>
+            <span className="text-xs font-medium text-[#0D7A78]">{sourceTag}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-start">
-            <div className="sm:col-span-6 rounded-xl overflow-hidden border border-borderSubtle bg-slate-100 aspect-[4/3]">
-              <img
-                src="/images/cnc-spindle.jpg"
-                alt={machine.name}
-                className="h-full w-full object-cover"
-              />
+            <div className="relative sm:col-span-6 rounded-xl overflow-hidden border border-borderSubtle bg-slate-900 aspect-[4/3]">
+              <EquipmentCycle3D machine={machine} isPlaying />
+              <span className="pointer-events-none absolute left-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-full bg-slate-950/75 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-xs">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                5s Live Cycle
+              </span>
             </div>
 
             <div className="sm:col-span-6 space-y-3">
@@ -71,13 +96,12 @@ export function EquipmentDetails({
                   {machine.name}
                 </h3>
                 <span className="mt-1.5 inline-flex items-center rounded-full bg-teal-50 border border-teal-200 px-2.5 py-0.5 text-[11px] font-semibold text-[#0D7A78] dark:bg-teal-500/15 dark:border-teal-500/30 dark:text-teal-300">
-                  Product Type: {machine.ai4iProductType}
+                  {typeMedia.label}
                 </span>
               </div>
 
               <p className="text-xs text-slate-600 leading-relaxed">
-                High-precision CNC machining center for producing complex metal
-                components with consistent quality.
+                {typeMedia.description}
               </p>
 
               <div className="pt-2 space-y-2 text-xs border-t border-borderSubtle">
